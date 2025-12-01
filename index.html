@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متجر الملابس</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f9f9f9;
+            color: #333;
+            direction: rtl;
+        }
+        header {
+            background-color: #000;
+            color: #fff;
+            padding: 10px;
+            position: sticky;
+            top: 0;
+        }
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        nav ul {
+            list-style: none;
+            display: flex;
+            gap: 20px;
+        }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+        }
+        #search {
+            padding: 5px;
+            border-radius: 5px;
+        }
+        .banner {
+            background: linear-gradient(to right, #000, #ccc);
+            color: #fff;
+            text-align: center;
+            padding: 100px 20px;
+        }
+        .product-list {
+            padding: 20px;
+        }
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        .product {
+            background: #fff;
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        .product:hover {
+            transform: scale(1.05);
+        }
+        .product img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+        .hidden {
+            display: none;
+        }
+        #product-detail, #cart {
+            padding: 20px;
+            background: #fff;
+            margin: 20px;
+            border-radius: 10px;
+        }
+        .images {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+        }
+        .images img {
+            width: 200px;
+            height: 200px;
+            object-fit: cover;
+        }
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            nav ul {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav>
+            <div class="logo">متجر الملابس</div>
+            <ul>
+                <li><a href="#home">الرئيسية</a></li>
+                <li><a href="#products">المنتجات</a></li>
+                <li><a href="#cart">السلة</a></li>
+            </ul>
+            <input type="text" id="search" placeholder="ابحث عن منتج...">
+        </nav>
+    </header>
+
+    <section id="home" class="banner">
+        <h1>أحدث العروض على الملابس!</h1>
+        <p>تصفح مجموعتنا الجديدة واستمتع بالتسوق السهل.</p>
+        <button onclick="scrollToProducts()">تسوق الآن</button>
+    </section>
+
+    <section id="products" class="product-list">
+        <h2>المنتجات</h2>
+        <div class="filters">
+            <select id="category-filter">
+                <option value="">جميع الأنواع</option>
+                <option value="قمصان">قمصان</option>
+                <option value="بناطيل">بناطيل</option>
+                <option value="فساتين">فساتين</option>
+            </select>
+            <select id="size-filter">
+                <option value="">جميع الأحجام</option>
+                <option value="S">S</option>
+                <option value="M">M</option>
+                <option value="L">L</option>
+            </select>
+            <input type="range" id="price-filter" min="0" max="500" value="500">
+            <span id="price-value">500 ريال</span>
+        </div>
+        <div id="product-grid" class="grid"></div>
+    </section>
+
+    <section id="product-detail" class="hidden">
+        <div id="detail-content"></div>
+        <button onclick="backToProducts()">العودة للمنتجات</button>
+    </section>
+
+    <section id="cart" class="hidden">
+        <h2>سلة التسوق</h2>
+        <div id="cart-items"></div>
+        <p>المجموع: <span id="total">0</span> ريال</p>
+        <button onclick="checkout()">الدفع</button>
+    </section>
+
+    <script>
+        const products = [
+            { id: 1, name: 'قميص أبيض', category: 'قمصان', size: 'M', price: 100, images: ['https://via.placeholder.com/300?text=Shirt1', 'https://via.placeholder.com/300?text=Shirt2'], desc: 'قميص مريح من القطن.' },
+            { id: 2, name: 'بنطال أسود', category: 'بناطيل', size: 'L', price: 150, images: ['https://via.placeholder.com/300?text=Pants1'], desc: 'بنطال أنيق للمناسبات.' },
+            { id: 3, name: 'فستان أزرق', category: 'فساتين', size: 'S', price: 200, images: ['https://via.placeholder.com/300?text=Dress1'], desc: 'فستان جميل للخروج.' },
+            // أضف منتجاتك هنا
+        ];
+
+        let cart = [];
+        let currentProduct = null;
+
+        function displayProducts(filtered = products) {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = '';
+            filtered.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'product';
+                div.innerHTML = `
+                    <img src="${p.images[0]}" alt="${p.name}">
+                    <h3>${p.name}</h3>
+                    <p>${p.price} ريال</p>
+                    <button onclick="viewProduct(${p.id})">عرض التفاصيل</button>
+                    <button onclick="addToCart(${p.id})">إضافة للسلة</button>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function viewProduct(id) {
+            currentProduct = products.find(p => p.id === id);
+            document.getElementById('products').classList.add('hidden');
+            document.getElementById('product-detail').classList.remove('hidden');
+            const detail = document.getElementById('detail-content');
+            detail.innerHTML = `
+                <h2>${currentProduct.name}</h2>
+                <div class="images">${currentProduct.images.map(img => `<img src="${img}" alt="${currentProduct.name}">`).join('')}</div>
+                <p>${currentProduct.desc}</p>
+                <p>السعر: ${currentProduct.price} ريال</p>
+                <button onclick="addToCart(${currentProduct.id})">إضافة للسلة</button>
+                <button onclick="buyNow()">شراء الآن</button>
+            `;
+        }
+
+        function backToProducts() {
+            document.getElementById('product-detail').classList.add('hidden');
+            document.getElementById('products').classList.remove('hidden');
+        }
+
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            cart.push(product);
+            updateCart();
+            alert('تم إضافة المنتج للسلة!');
+        }
+
+        function updateCart() {
+            const cartItems = document.getElementById('cart-items');
+            cartItems.innerHTML = cart.map(p => `<p>${p.name} - ${p.price} ريال</p>`).join('');
+            document.getElementById('total').textContent = cart.reduce((sum, p) => sum + p.price, 0);
+        }
+
+        function checkout() {
+            alert('عملية الدفع مكتملة! (وهمية) شكراً للتسوق.');
+            cart = [];
+            updateCart();
+            document.getElementById('cart').classList.add('hidden');
+            document.getElementById('products').classList.remove('hidden');
+        }
+
+        function buyNow() {
+            addToCart(currentProduct.id);
+            document.getElementById('product-detail').classList.add('hidden');
+            document.getElementById('cart').classList.remove('hidden');
+        }
+
+        function scrollToProducts() {
+            document.getElementById('products').scrollIntoView();
+        }
+
+        // فلاتر
+        document.getElementById('category-filter').addEventListener('change', filterProducts);
+        document.getElementById('size-filter').addEventListener('change', filterProducts);
+        document.getElementById('price-filter').addEventListener('input', function() {
+            document.getElementById('price-value').textContent = this.value + ' ريال';
+            filterProducts();
+        });
+
+        function filterProducts() {
+            const cat = document.getElementById('category-filter').value;
+            const size = document.getElementById('size-filter').value;
+            const price = document.getElementById('price-filter').value;
+            const filtered = products.filter(p => 
+                (!cat || p.category === cat) &&
+                (!size || p.size === size) &&
+                p.price <= price
+            );
+            displayProducts(filtered);
+        }
+
+        // بحث
+        document.getElementById('search').addEventListener('input', function() {
+            const query = this.value.toLowerCase();
+            const filtered = products.filter(p => p.name.toLowerCase().includes(query));
+            displayProducts(filtered);
+        });
+
+        // تحميل أولي
+        displayProducts();
+    </script>
+</body>
+</html>
